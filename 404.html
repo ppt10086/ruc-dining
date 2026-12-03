@@ -563,8 +563,9 @@ img { display: block; width: 100%; }
 .live-catalog .ruc-live-map { display: block; position: relative; height: 100%; min-height: 620rem; isolation: isolate; }
 .ruc-decoration { position: absolute; z-index: 1; pointer-events: none; }
 .ruc-plan-crop { position: absolute; inset: 53rem 0 66rem; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+.ruc-campus-frame { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
 .ruc-campus-camera {
-  position: absolute; z-index: 0; left: 50%; top: 50%; translate: -50% -50%;
+  position: relative;
   width: min(98%,1280rem,150cqh); aspect-ratio: 3 / 2; transform-origin: center;
 }
 .ruc-campus-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; user-select: none; pointer-events: none; }
@@ -720,7 +721,8 @@ img { display: block; width: 100%; }
   .live-catalog .map-frame { height: auto; bottom: 0; }
   .live-catalog .ruc-live-map { position: absolute; inset: 0; height: auto; min-height: 0; }
   .live-catalog .ruc-plan-crop { inset: 43rem 0 36rem; }
-  .live-catalog .ruc-campus-camera { top: calc(50% + 13rem); width: min(98%,1280rem,calc(150cqh - 39rem)); }
+  .live-catalog .ruc-campus-frame { top: 26rem; }
+  .live-catalog .ruc-campus-camera { width: min(98%,1280rem,calc(150cqh - 39rem)); }
   .live-catalog .ruc-plan-camera { width: min(100%,1280rem,169cqh); aspect-ratio: 1000 / 640; }
   .ruc-building-scene { left: 10%; width: min(90%,132cqh); }
   .live-catalog .ruc-canteens { top: 16rem; bottom: auto; left: 48%; transform: translateX(-50%); transition: left .56s cubic-bezier(.65,0,.35,1); }
@@ -1196,19 +1198,21 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           <p class="ruc-guide-motto"><img data-ui-src="ruc-motto-calligraphy.webp" alt="寻味人大 · 健康相伴"></p>
           <div class="ruc-decoration ruc-decoration-bottom" aria-hidden="true"></div>
           <div class="ruc-plan-crop" id="ruc-plan-crop">
-            <div class="ruc-campus-camera" id="ruc-campus-camera" role="group" aria-label="人大通州校区校园总图">
-              <img class="ruc-campus-art" data-ui-src="tongzhou-campus-map.webp" width="1536" height="1024"
-                decoding="async" fetchpriority="high"
-                alt="人大通州校区鸟瞰图，金色高亮禾园、丰园和嘉园食堂。">
-              <button class="ruc-campus-hotspot" type="button" data-real="campus-canteen" data-value="禾园食堂"
-                data-focus-y=".386" style="--x:27.86%;--y:35.9%;--w:9.8%;--h:14%"
-                aria-label="进入禾园食堂楼层导览"></button>
-              <button class="ruc-campus-hotspot" type="button" data-real="campus-canteen" data-value="丰园食堂"
-                data-focus-y=".174" style="--x:44.73%;--y:15%;--w:9.8%;--h:14.6%"
-                aria-label="进入丰园食堂楼层导览"></button>
-              <button class="ruc-campus-hotspot" type="button" data-real="campus-canteen" data-value="嘉园食堂"
-                data-focus-y=".313" style="--x:74.41%;--y:28%;--w:11%;--h:14%"
-                aria-label="进入嘉园食堂楼层导览"></button>
+            <div class="ruc-campus-frame">
+              <div class="ruc-campus-camera" id="ruc-campus-camera" role="group" aria-label="人大通州校区校园总图">
+                <img class="ruc-campus-art" data-ui-src="tongzhou-campus-map.webp" width="1536" height="1024"
+                  decoding="async" fetchpriority="high"
+                  alt="人大通州校区鸟瞰图，金色高亮禾园、丰园和嘉园食堂。">
+                <button class="ruc-campus-hotspot" type="button" data-real="campus-canteen" data-value="禾园食堂"
+                  data-focus-y=".386" style="--x:27.86%;--y:35.9%;--w:9.8%;--h:14%"
+                  aria-label="进入禾园食堂楼层导览"></button>
+                <button class="ruc-campus-hotspot" type="button" data-real="campus-canteen" data-value="丰园食堂"
+                  data-focus-y=".174" style="--x:44.73%;--y:15%;--w:9.8%;--h:14.6%"
+                  aria-label="进入丰园食堂楼层导览"></button>
+                <button class="ruc-campus-hotspot" type="button" data-real="campus-canteen" data-value="嘉园食堂"
+                  data-focus-y=".313" style="--x:74.41%;--y:28%;--w:11%;--h:14%"
+                  aria-label="进入嘉园食堂楼层导览"></button>
+              </div>
             </div>
             <div class="ruc-plan-camera" id="ruc-plan-camera" aria-hidden="true" inert></div>
           </div>
@@ -2473,6 +2477,8 @@ function makeCatalog(data) {
 const planCamera = $("#ruc-plan-camera");
 const planCrop = $("#ruc-plan-crop");
 const campusCamera = $("#ruc-campus-camera");
+const campusView = [campusCamera, notes];
+const floorView = [planCamera, notes, selector, ...$$(".ruc-decoration, .ruc-guide-motto, #mobile-counters",dashboard)];
 const planDuration = .56;
 const planEase = "power2.inOut";
 let floorBreathTweens = [];
@@ -2608,9 +2614,9 @@ function movePlan(stallId, animation) {
   // Let the lowest drawn terrace cover the lower framing edge when the camera moves down.
   const bottomY = anchors.length && !small.matches ? planCrop.clientHeight - 22 - (scene.offsetTop+scene.offsetHeight*.46)*scale : -Infinity;
   const y = anchors.length ? Math.max(aimY,bottomY) - planCamera.offsetTop : 0;
-  const target = {x,y,scale,overwrite:true};
+  const target = {x,y,scale,overwrite:"auto"};
   if (!animation || reduced.matches) {
-    gsap.killTweensOf(planCamera);
+    gsap.killTweensOf(planCamera,"x,y,scale");
     gsap.set(planCamera,target);
   } else gsap.to(planCamera,{...target,duration:planDuration,ease:planEase});
 }
@@ -2618,23 +2624,26 @@ function movePlan(stallId, animation) {
 
 function campusFocus(name) {
   const target = $$(".ruc-campus-hotspot",campusCamera).find(button=>button.dataset.value===name);
-  if (!target) return {x:0,y:0,scale:1.35};
+  if (!target) return {xPercent:0,yPercent:0,scale:1.95};
+  const crop = planCrop.getBoundingClientRect();
   const map = campusCamera.getBoundingClientRect();
   const marker = target.getBoundingClientRect();
-  const scale = small.matches ? 1.58 : 1.72;
+  const scale = Math.max(1.95,crop.width/map.width,crop.height/map.height);
   const roofX = (marker.left+marker.width/2-map.left)/map.width;
   const roofY = Number(target.dataset.focusY);
-  return {
-    xPercent:(.5-roofX)*scale*100,
-    yPercent:(.5-roofY)*scale*100,
-    scale
+  // Center the roof as far as possible without exposing the map's edges.
+  const pan = (anchor, mapStart, mapSize, cropStart, cropSize) => {
+    const limit = Math.max(0,(mapSize*scale-cropSize)/2);
+    const centerOffset = cropStart+cropSize/2-mapStart-mapSize/2;
+    return (centerOffset+gsap.utils.clamp(-limit,limit,(.5-anchor)*mapSize*scale))/mapSize*100;
   };
+  return {xPercent:pan(roofX,map.left,map.width,crop.left,crop.width),
+    yPercent:pan(roofY,map.top,map.height,crop.top,crop.height),scale};
 }
 
 function finishCampusMotion() {
-  gsap.set(campusCamera,{clearProps:"transform,opacity"});
-  gsap.set(planCamera,{clearProps:"opacity,transformOrigin"});
-  movePlan(actual.stall,false);
+  gsap.set(campusCamera,{clearProps:"transform"});
+  gsap.set([...floorView,campusCamera,panel],{clearProps:"opacity"});
   campusTween = null;
   dashboard.inert = false;
 }
@@ -2642,67 +2651,62 @@ function finishCampusMotion() {
 function cancelCampusMotion() {
   if (!campusTween) return;
   campusTween.kill();
-  campusTween = null;
-  gsap.killTweensOf([campusCamera,planCamera]);
-  gsap.set(campusCamera,{clearProps:"transform,opacity"});
-  gsap.set(planCamera,{clearProps:"transform,opacity,transformOrigin"});
-  movePlan(actual.stall,false);
-  dashboard.inert = false;
+  finishCampusMotion();
 }
 
 function enterCanteen(name) {
   if (campusTween || !realData.canteens.has(name)) return;
   if (actual.mapView==="floors" && name===actual.canteen) return;
-  dashboard.inert = true;
-  setActualCanteen(name);
-  actual.mapView = "floors";
-  render({animation:false});
-  dashboard.inert = true;
-  if (reduced.matches) {
-    gsap.set(campusCamera,{clearProps:"transform,opacity"});
-    gsap.set(planCamera,{clearProps:"opacity"});
-    movePlan(actual.stall,false);
-    dashboard.inert = false;
-    return;
-  }
+  const showFloors = () => {
+    setActualCanteen(name);
+    actual.mapView = "floors";
+    render({animation:false});
+  };
+  if (reduced.matches) { showFloors(); return; }
+
+  const artwork = new Image();
+  artwork.src = uiAsset(FLOOR_ART[name].image);
+  artwork.decode().catch(()=>{});
   const focus = campusFocus(name);
-  gsap.set(campusCamera,{clearProps:"transform",opacity:1});
-  gsap.set(planCamera,{transformOrigin:"50% 50%",x:0,y:0,scale:.86,opacity:0});
-  campusTween = gsap.timeline({onComplete:finishCampusMotion});
-  campusTween.to(campusCamera,{...focus,duration:.68,ease:"power2.inOut"},0);
-  campusTween.to(campusCamera,{opacity:0,duration:.46,ease:"power2.inOut"},.17);
-  campusTween.to(planCamera,{scale:1,opacity:1,duration:.52,ease:"power2.out"},.16);
+  dashboard.inert = true;
+  campusTween = gsap.timeline({onComplete:finishCampusMotion})
+    .to(campusCamera,{...focus,duration:.64,ease:"power2.inOut"})
+    .to(campusView,{opacity:0,duration:.32,ease:"sine.inOut"})
+    // Keep the map's frame intact until it is invisible on small screens.
+    .call(()=>{
+      gsap.set(floorView,{opacity:0});
+      showFloors();
+    })
+    .to(floorView,{opacity:1,duration:.44,ease:"sine.inOut"});
 }
 
 function returnToCampus(after) {
   if (campusTween) return;
   if (actual.mapView==="campus") { after?.(); return; }
-  const start = {
-    x:Number(gsap.getProperty(planCamera,"x"))||0,
-    y:Number(gsap.getProperty(planCamera,"y"))||0,
-    scale:Number(gsap.getProperty(planCamera,"scale"))||1
+  const showCampus = () => {
+    actual.mapView = "campus";
+    actual.floor = "";
+    closeActualStall();
+    render({animation:false});
   };
-  dashboard.inert = true;
-  actual.mapView = "campus";
-  actual.floor = "";
-  closeActualStall();
-  render({animation:false});
   if (reduced.matches) {
-    gsap.set(campusCamera,{clearProps:"transform,opacity"});
-    gsap.set(planCamera,{clearProps:"opacity"});
-    movePlan(actual.stall,false);
-    dashboard.inert = false;
+    showCampus();
     after?.();
     return;
   }
-  gsap.set(planCamera,{...start,opacity:1});
-  gsap.set(campusCamera,{...campusFocus(actual.canteen),opacity:0});
+
+  dashboard.inert = true;
   campusTween = gsap.timeline({onComplete:()=>{
     finishCampusMotion();
     after?.();
-  }});
-  campusTween.to(planCamera,{x:0,y:0,scale:.86,opacity:0,duration:.46,ease:"power2.inOut"},0);
-  campusTween.to(campusCamera,{xPercent:0,yPercent:0,scale:1,opacity:1,duration:.56,ease:"power2.inOut"},0);
+  }})
+    .to([...floorView,panel],{opacity:0,duration:.28,ease:"sine.inOut"})
+    .call(()=>{
+      showCampus();
+      gsap.set(campusCamera,{...campusFocus(actual.canteen),opacity:0});
+    })
+    .to(campusView,{opacity:1,duration:.26,ease:"sine.inOut"},"campus")
+    .to(campusCamera,{xPercent:0,yPercent:0,scale:1,duration:.56,ease:"power2.inOut"},"campus");
 }
 
 function switchCanteen(name) {
@@ -3118,6 +3122,7 @@ function applyGuideLink() {
   const params = new URLSearchParams(hash.slice(6));
   const stall = realData.stalls.get(params.get("stall"));
   if (!stall) return null;
+  cancelCampusMotion();
   setActualCanteen(stall.canteen);
   actual.mapView = "floors";
   actual.stall = stall.id;
@@ -3393,6 +3398,7 @@ function showActualDish(dish) {
 
 function goActual(route) {
   stopPlayer();
+  cancelCampusMotion();
   const hash = "#" + route;
   if (location.hash!==hash) history.pushState(null,"",hash);
   if (picker.open) picker.close();
@@ -3607,7 +3613,7 @@ window.addEventListener("resize",()=>{
   if (actualPage()==="menu" && (actual.stall || actual.floorFocus)) movePlan(actual.stall,false);
 });
 reduced.addEventListener("change",()=>{
-  if (reduced.matches) cancelCampusMotion();
+  if (reduced.matches) campusTween?.progress(1);
   setFloorBreathing(actualPage()==="menu" && actual.mapView==="floors");
   if (actualPage()!=="menu") return;
   presentActualPanel(Boolean(actualStall()),false);
@@ -3655,6 +3661,7 @@ document.addEventListener("submit",(event)=>{
 });
 document.addEventListener("keydown",(event)=>{
   if (event.defaultPrevented || actualPage()!=="menu" || event.key!=="Escape" || !layer.hidden || picker.open) return;
+  if (campusTween) { cancelCampusMotion(); return; }
   if (actual.stall || actual.floorFocus) returnToPlan();
   else if (actual.mapView==="floors") returnToCampus();
 });
